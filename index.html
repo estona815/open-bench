@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Open Bench — makerspace parts desk</title>
+  <meta name="description" content="An open agentic website for a school makerspace parts desk: live stock, circuit calculators, parts kits and an in-browser agent network.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="assistant.css">
+  <script type="module" src="app.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <p class="brand">⚡ Open Bench</p>
+      <h1>The makerspace parts desk</h1>
+      <p class="lede">Check what is on the shelf, size your resistors, build a kit and send it to the lab technician. Or ask the assistant at the bottom of the page: it uses the same buttons you do.</p>
+      <p class="facts" id="desk-facts"></p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="parts" aria-labelledby="parts-heading">
+      <h2 id="parts-heading">Parts bin</h2>
+      <form id="search-form" class="row">
+        <label>Search <input id="search-query" type="search" placeholder="e.g. red led, 10k"></label>
+        <label>Category <select id="search-category"><option value="">All</option></select></label>
+      </form>
+      <div class="table-wrap"><table id="parts-table">
+        <thead><tr><th>Part</th><th>Category</th><th>On shelf</th><th>Per kit</th><th></th></tr></thead>
+        <tbody id="parts-body"></tbody>
+      </table></div>
+    </section>
+
+    <section id="calculators" aria-labelledby="calc-heading">
+      <h2 id="calc-heading">Calculators</h2>
+      <div class="cards">
+        <form id="led-form" class="card">
+          <h3>LED series resistor</h3>
+          <label>Supply (V) <input id="led-supply" type="number" step="0.1" value="5" required></label>
+          <label>LED <select id="led-id"></select></label>
+          <label>Current (mA) <input id="led-ma" type="number" step="0.5" value="15" required></label>
+          <button type="submit">Calculate</button>
+          <output id="led-out" aria-live="polite"></output>
+        </form>
+        <form id="divider-form" class="card">
+          <h3>Voltage divider</h3>
+          <label>Vin (V) <input id="div-vin" type="number" step="0.1" value="5" required></label>
+          <label>R1 (Ω) <input id="div-r1" type="number" value="10000" required></label>
+          <label>R2 (Ω) <input id="div-r2" type="number" value="4700" required></label>
+          <button type="submit">Calculate</button>
+          <output id="div-out" aria-live="polite"></output>
+        </form>
+        <form id="bands-form" class="card">
+          <h3>Color code</h3>
+          <div id="bands-selects" class="bands"></div>
+          <label class="inline"><input id="bands-five" type="checkbox"> 5 bands</label>
+          <button type="submit">Decode</button>
+          <output id="bands-out" aria-live="polite"></output>
+        </form>
+      </div>
+    </section>
+
+    <section id="kit" aria-labelledby="kit-heading">
+      <h2 id="kit-heading">My kit <span id="kit-version" class="muted"></span></h2>
+      <ul id="kit-list"></ul>
+      <form id="request-form" class="row">
+        <label>Name <input id="req-name" maxlength="60" autocomplete="name"></label>
+        <label>Bench <input id="req-bench" type="number" min="1" max="24"></label>
+        <label class="grow">Note for the technician <input id="req-note" maxlength="200"></label>
+        <button type="submit">Send kit request</button>
+        <button type="button" id="kit-clear" class="secondary">Empty kit</button>
+      </form>
+      <p id="req-error" class="error" role="alert"></p>
+      <div id="receipt" aria-live="polite"></div>
+    </section>
+
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask Open Bench</h2>
+      <p>The assistant is an agent network that runs in your browser. It reads live stock, runs the calculators and fills your kit with this page's own functions, and asks you before it sends a request.</p>
+      <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap foot">
+    <p>Open Bench is an open-source demo of the <a href="https://github.com/cognizant-ai-labs/agentic-web">open agentic web specification</a>. Stock and requests live in this page's memory: reloading resets them, and no parts are really packed. Agent network: <a href="open_bench.network.json">open_bench.network.json</a> · <a href="agent-manifest.json">agent-manifest.json</a> · <a href="https://github.com/estona815/open-bench">source</a>.</p>
+  </footer>
+</body>
+</html>

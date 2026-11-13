@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "open_bench",
+      "front_man": "bench_assistant",
+      "aliases": [
+        "open_bench",
+        "bench_assistant"
+      ],
+      "url": "open_bench"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

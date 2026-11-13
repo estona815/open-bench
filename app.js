@@ -1,0 +1,176 @@
+// Renders Open Bench and wires the page's own buttons to App.page (bench.js).
+import { App, CATEGORIES, COLOR_NAMES } from "./bench.js";
+
+const page = App.page;
+const $ = (id) => document.getElementById(id);
+
+/** Builds and refreshes the page from the shared page object. */
+class BenchUi {
+  static start() {
+    for (const category of CATEGORIES) {
+      $("search-category").append(new Option(category, category));
+    }
+    for (const id of page.ledIds()) {
+      $("led-id").append(new Option(page.part(id).name, id));
+    }
+    BenchUi.buildBands();
+    const state = page.getState();
+    $("desk-facts").textContent = `${state.desk.pickup} ${state.desk.limits}`;
+    $("search-form").addEventListener("input", BenchUi.renderParts);
+    $("search-form").addEventListener("submit", (event) => event.preventDefault());
+    $("led-form").addEventListener("submit", BenchUi.onLed);
+    $("divider-form").addEventListener("submit", BenchUi.onDivider);
+    $("bands-form").addEventListener("submit", BenchUi.onBands);
+    $("bands-five").addEventListener("change", BenchUi.buildBands);
+    $("request-form").addEventListener("submit", BenchUi.onRequest);
+    $("kit-clear").addEventListener("click", () => page.clearKit());
+    page.onChange(BenchUi.render);
+    BenchUi.render();
+  }
+
+  static render() {
+    BenchUi.renderParts();
+    BenchUi.renderKit();
+    BenchUi.renderReceipt();
+  }
+
+  static renderParts() {
+    const result = page.searchParts($("search-query").value, $("search-category").value);
+    const body = $("parts-body");
+    body.replaceChildren();
+    for (const part of result.parts) {
+      const row = document.createElement("tr");
+      const add = document.createElement("button");
+      add.textContent = "Add 1";
+      add.className = "small";
+      add.disabled = part.stock === 0;
+      add.addEventListener("click", () => {
+        const outcome = page.addToKit(part.id, 1);
+        if (!outcome.ok) {
+          $("req-error").textContent = outcome.reason;
+        }
+      });
+      for (const text of [part.name, part.category, part.stock === 0 ? "Out of stock" : String(part.stock), String(part.perKit)]) {
+        const cell = document.createElement("td");
+        cell.textContent = text;
+        row.append(cell);
+      }
+      const action = document.createElement("td");
+      action.append(add);
+      row.append(action);
+      body.append(row);
+    }
+  }
+
+  static renderKit() {
+    const list = $("kit-list");
+    list.replaceChildren();
+    const state = page.getState();
+    $("kit-version").textContent = `(version ${state.kitVersion})`;
+    if (state.kit.length === 0) {
+      const empty = document.createElement("li");
+      empty.className = "muted";
+      empty.textContent = "Your kit is empty.";
+      list.append(empty);
+    }
+    for (const line of state.kit) {
+      const item = document.createElement("li");
+      const qty = document.createElement("input");
+      qty.type = "number";
+      qty.min = "0";
+      qty.value = String(line.quantity);
+      qty.setAttribute("aria-label", `Quantity of ${line.name}`);
+      qty.addEventListener("change", () => {
+        const outcome = page.setQuantity(line.id, Number(qty.value));
+        if (!outcome.ok) {
+          $("req-error").textContent = outcome.reason;
+          qty.value = String(line.quantity);
+        }
+      });
+      item.append(qty, ` × ${line.name}`);
+      list.append(item);
+    }
+    $("req-error").textContent = "";
+  }
+
+  static renderReceipt() {
+    const receipt = page.getState().latestReceipt;
+    const box = $("receipt");
+    box.replaceChildren();
+    if (!receipt) {
+      return;
+    }
+    const heading = document.createElement("h3");
+    heading.textContent = `Request ${receipt.code} sent for ${receipt.name}, bench ${receipt.bench}`;
+    const items = document.createElement("p");
+    items.textContent = receipt.lines.map((line) => `${line.quantity} × ${line.name}`).join(", ");
+    const pickup = document.createElement("p");
+    pickup.className = "muted";
+    pickup.textContent = receipt.pickup;
+    box.className = "receipt";
+    box.append(heading, items, pickup);
+  }
+
+  static buildBands() {
+    const count = $("bands-five").checked ? 5 : 4;
+    const defaults = count === 4 ? ["brown", "black", "orange", "gold"] : ["brown", "black", "black", "red", "brown"];
+    const holder = $("bands-selects");
+    holder.replaceChildren();
+    for (let index = 0; index < count; index += 1) {
+      const select = document.createElement("select");
+      select.setAttribute("aria-label", `Band ${index + 1}`);
+      for (const color of COLOR_NAMES) {
+        select.append(new Option(color, color));
+      }
+      select.value = defaults[index];
+      holder.append(select);
+    }
+  }
+
+  static show(id, result, lines) {
+    $(id).textContent = result.ok ? lines(result).join("\n") : `⚠ ${result.reason}`;
+  }
+
+  static onLed(event) {
+    event.preventDefault();
+    const result = page.ledResistor(Number($("led-supply").value), $("led-id").value, Number($("led-ma").value));
+    BenchUi.show("led-out", result, (r) => [
+      r.formula,
+      `Next E12 value: ${r.standardE12Label}`,
+      r.stockedResistor ? `Use ${r.stockedResistor.name} → ${r.stockedResistor.actualMilliamps} mA. ${r.stockedResistor.powerNote}` : "No stocked resistor is big enough.",
+    ]);
+  }
+
+  static onDivider(event) {
+    event.preventDefault();
+    const result = page.voltageDivider(Number($("div-vin").value), Number($("div-r1").value), Number($("div-r2").value));
+    BenchUi.show("div-out", result, (r) => [r.formula, `Vout = ${r.voutVolts} V, I = ${r.currentMilliamps} mA`, r.note]);
+  }
+
+  static onBands(event) {
+    event.preventDefault();
+    const bands = Array.from($("bands-selects").querySelectorAll("select"), (select) => select.value);
+    const result = page.decodeBands(bands);
+    BenchUi.show("bands-out", result, (r) => [
+      `${r.label} ${r.tolerance}`,
+      r.stockedResistor ? `In the bin: ${r.stockedResistor.name} (${r.stockedResistor.stock} on shelf)` : "Not stocked in the bin.",
+    ]);
+  }
+
+  static onRequest(event) {
+    event.preventDefault();
+    const result = page.submitRequest({
+      name: $("req-name").value,
+      bench: Number($("req-bench").value),
+      note: $("req-note").value,
+      expectedVersion: page.version,
+    });
+    if (!result.ok) {
+      $("req-error").textContent = result.reason;
+      return;
+    }
+    $("request-form").reset();
+  }
+}
+
+BenchUi.start();

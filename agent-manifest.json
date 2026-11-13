@@ -1,0 +1,83 @@
+{
+  "brand": "Open Bench Assistant",
+  "networks": [
+    {
+      "name": "open_bench",
+      "front_man": "bench_assistant",
+      "hocon": "./open_bench.network.json",
+      "description": "Ask the parts desk what is in stock, size resistors, build a parts kit and send it to the lab technician.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "I want to light a red LED from a 5 V USB supply. Which resistor do I need, and do you have it?",
+        "What do the bands brown, black, orange, gold mean? Is that in the bin?",
+        "Put two red LEDs, the resistors they need on 5 V, and a half-size breadboard in my kit.",
+        "Send my kit request. I'm Mina Park at bench 7.",
+        "Can you 3D print a case for my project?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "open_bench",
+    "front_man": "bench_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#0f5c4d"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "open_bench",
+        "front_man": "bench_assistant",
+        "aliases": [
+          "open_bench",
+          "bench_assistant"
+        ],
+        "url": "open_bench"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_bench_state",
+      "search_parts",
+      "calc_led_resistor",
+      "calc_voltage_divider",
+      "decode_resistor_bands",
+      "add_to_kit",
+      "set_kit_quantity",
+      "submit_kit_request"
+    ]
+  }
+}
