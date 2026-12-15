@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Open Bench · Change the kit</title>
+<style>
+*{box-sizing:border-box}body{margin:4vh auto;max-width:790px;padding:0 16px;background:#eff3f6;color:#182a3d;font:16px/1.5 system-ui}
+a{color:#145698}h1{font-size:clamp(28px,5vw,44px);line-height:1.1;letter-spacing:-.035em;margin:20px 0 8px}
+section{padding:18px;background:white;border:1px solid #c6d2dd;border-radius:12px;margin:16px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+small{display:block;color:#435669}strong{display:block;font:700 26px/1.5 monospace}
+button,select{border-radius:6px;padding:10px;font:inherit;border:1px solid #155698;background:white;color:#154676;margin:5px 0;cursor:pointer}
+.primary{background:#174e86;color:white}#message{color:#91401b;font-weight:650}
+h2{font-size:18px;margin:0 0 10px}ol{padding-left:24px}li{margin:7px 0}li::marker{font-weight:bold;color:#135287}
+</style>
+<a href="./">← Open Bench</a>
+<h1>Change the kit before pickup</h1>
+The assistant read two 220 Ω resistors and two red LEDs. Edit the quantity before the desk receives the original request. Does the wrong kit leave the shelf?
+<section class="grid">
+<div>Resistors left<strong id="res"></strong></div><div>Red LEDs left<strong id="led"></strong></div><div>Pickups issued<strong id="count"></strong></div>
+</section>
+<section>
+<h2 id="heading">Loading the desk…</h2>
+<div id="message" role="status">If the desk does not load, open this page on the hosted site or serve the extracted folder over HTTP.</div>
+<p id="kit"></p>
+<div id="controls"></div>
+</section>
+<h2>What happened</h2>
+<ol id="events"></ol>
+<button id="reset">Start over</button>
+<p><small>This isolated exercise calls Open Bench's registered actions directly. The review controls stand in for the assistant and its approval dialog. Decline skips the action. No language model, router, account or physical pickup is involved. Only this tab's simulated inventory changes. Built with OpenAI Codex.</small></p>
+<script type="module">
+import {App} from './bench.js';
+import {registerActions} from './site-actions.js';
+const el=id=>document.getElementById(id), actions=new Map();
+registerActions({register:a=>actions.set(a.name,a.execute)});
+const call=(name,args={})=>actions.get(name)(args);
+const snapshot=()=>({name:'Demo student',bench:7,expectedVersion:call('get_bench_state').kitVersion});
+const send=args=>call('submit_kit_request',args);
+const desk=App.page;
+function event(text){
+ const item=document.createElement('li');item.textContent=text;el('events').append(item);
+}
+function show(title,message){
+ el('heading').textContent=title;el('message').textContent=message;
+ el('res').textContent=desk.part('res-220').stock;el('led').textContent=desk.part('led-red').stock;
+ el('count').textContent=desk.requests.length;
+ el('kit').textContent='Kit v'+desk.version+' · '+(desk.kitLines().map(line=>line.quantity+' × '+line.name).join(' · ')||'Empty');
+ el('controls').replaceChildren();
+}
+function button(id,label,fn,primary=true){
+ const b=document.createElement('button');b.id=id;b.textContent=label;b.onclick=fn;
+ if(primary)b.className='primary';
+ el('controls').append(b,' ');
+}
+function review(){
+ const current=snapshot();
+ show('Review the revised kit','Demo student · Bench 7 · Check both quantities below.');
+ button('decline','Decline',()=>{
+  event('Declined v'+current.expectedVersion+'. No submission call made.');
+  show('Nothing sent','The revised kit remains on the desk.');
+  button('again','Review again',review);
+ },false);
+ button('approve','Approve simulated pickup',()=>{
+  const receipt=send(current);
+  if(!receipt.ok){show('Request refused',receipt.reason);return}
+  event('Approved v'+current.expectedVersion+' → '+receipt.code+'. '+receipt.lines.map(l=>l.quantity+' × '+l.id).join(', '));
+  function replay(message){
+   show('Pickup '+receipt.code,message);
+   button('replay','Replay approved request',()=>{
+    const result=send(current);
+    const line=result.ok?'Additional pickup issued: '+result.code:'Replay refused. '+result.reason;
+    event(line);show('Pickup history',line);
+   });
+  }
+  replay('Check the shelf counts, then try the same request again.');
+ });
+}
+call('add_to_kit',{id:'res-220',quantity:2});
+call('add_to_kit',{id:'led-red',quantity:2});
+const old=snapshot();
+event('Read kit v'+old.expectedVersion+' with two of each part.');
+show('Choose a new resistor count','The original request still refers to v'+old.expectedVersion+'.');
+const select=document.createElement('select');select.setAttribute('aria-label','Revised resistor count');
+for(const n of [3,1,5,20])select.add(new Option(n+' resistors',n));
+el('controls').append(select,' ');
+button('edit','Edit and test old request',()=>{
+ const edit=call('set_kit_quantity',{id:'res-220',quantity:Number(select.value)});
+ if(!edit.ok){show('Edit rejected',edit.reason);return}
+ const result=send(old);
+ if(result.ok||result.field!=='expectedVersion'){show('Unexpected result',JSON.stringify(result));return}
+ event('Changed to '+select.value+' resistors. Desk rejected v'+old.expectedVersion+' against v'+desk.version+'.');
+ show('Old request stopped',result.reason);
+ button('review','Read updated kit',review);
+});
+el('reset').onclick=()=>location.reload();
+</script></html>
