@@ -128,8 +128,8 @@ class SiteActions {
           additionalProperties: false,
           required: ["name", "bench", "expectedVersion"],
           properties: {
-            name: { type: "string", minLength: 1, maxLength: 80, description: "The name the visitor gave." },
-            bench: { type: "integer", minimum: 0, maximum: 99, description: "The visitor's bench number." },
+            name: { type: "string", minLength: 2, maxLength: 60, description: "The name the visitor gave." },
+            bench: { type: "integer", minimum: 1, maximum: 24, description: "The visitor's bench number." },
             note: { type: "string", maxLength: 200, description: "Optional note for the technician, from the visitor." },
             expectedVersion: { type: "integer", minimum: 0, description: "The latest kitVersion in this turn: from website_get_bench_state, or from a kit change made after that read." },
           },

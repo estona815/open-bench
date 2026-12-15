@@ -154,7 +154,16 @@ class BenchUi {
     pickup.className = "muted";
     pickup.textContent = receipt.pickup;
     box.className = "receipt";
-    box.append(heading, items, pickup);
+    box.style.overflowWrap = "anywhere";
+    box.append(heading, items);
+    if (receipt.note) {
+      const note = document.createElement("p");
+      note.className = "receipt-note";
+      note.style.whiteSpace = "pre-wrap";
+      note.textContent = "Note for the technician: " + receipt.note;
+      box.append(note);
+    }
+    box.append(pickup);
   }
 
   static buildBands() {
@@ -213,6 +222,9 @@ class BenchUi {
     });
     if (!result.ok) {
       $("req-error").textContent = result.reason;
+      if (["name", "bench", "note"].includes(result.field)) {
+        $("req-" + result.field).focus();
+      }
       return;
     }
     $("request-form").reset();

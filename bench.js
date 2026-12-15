@@ -402,13 +402,14 @@ export class BenchDesk {
     if (args.expectedVersion !== this.version) {
       return { ok: false, reason: "The kit changed since it was read. Read it again and check it with the visitor.", field: "expectedVersion" };
     }
-    if (name.length < 2 || name.length > 60) {
+    const nameSize = Array.from(name).length;
+    if (nameSize < 2 || nameSize > 60) {
       return { ok: false, reason: "Enter your name (2 to 60 characters).", field: "name" };
     }
     if (!Number.isInteger(args.bench) || args.bench < 1 || args.bench > 24) {
       return { ok: false, reason: "The bench number must be from 1 to 24.", field: "bench" };
     }
-    if (note.length > 200) {
+    if (Array.from(note).length > 200) {
       return { ok: false, reason: "The note can be at most 200 characters.", field: "note" };
     }
     for (const [id, quantity] of this.kit) {

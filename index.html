@@ -67,9 +67,9 @@
       <h2 id="kit-heading">My kit <span id="kit-version" class="muted"></span></h2>
       <ul id="kit-list"></ul>
       <form id="request-form" class="row">
-        <label>Name <input id="req-name" maxlength="60" autocomplete="name"></label>
+        <label>Name (2–60 characters) <input id="req-name" aria-describedby="req-error" autocomplete="name"></label>
         <label>Bench <input id="req-bench" type="number" min="1" max="24"></label>
-        <label class="grow">Note for the technician <input id="req-note" maxlength="200"></label>
+        <label class="grow">Note for the technician (optional, up to 200 characters) <input id="req-note" aria-describedby="req-error"></label>
         <button type="submit">Send kit request</button>
         <button type="button" id="kit-clear" class="secondary">Empty kit</button>
       </form>
