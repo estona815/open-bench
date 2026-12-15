@@ -82,7 +82,7 @@ node dev/mock_router.mjs 8094
 node --test "tests/*.test.mjs"
 ```
 
-7 tests run the real runtime with a scripted model: network validation, every manifest
+The original 7 tests run the real runtime with a scripted model: network validation, every manifest
 tool registered as local-only, a full `runAgent` turn, calculator values checked by hand
 (5 V red LED at 15 mA → 200 Ω → 220 Ω stocked, 13.64 mA, 40.9 mW), kit limits, the
 irreversible tool hidden without a confirmation handler, decline/approve/stale-version
@@ -99,3 +99,8 @@ and tests are new; `runtime/` is the upstream Apache-2.0 runtime, unmodified.
 
 Apache-2.0 (see [LICENSE](LICENSE)). `runtime/` keeps its own Apache-2.0 notice in
 [`runtime/LICENSE.txt`](runtime/LICENSE.txt).
+
+
+### Reproduce a stock change
+
+The final regression test simulates nine requests for 20 units each. After the last unit leaves the shelf, the theoretical E12 result stays at 220 ohms. The calculator now finds the next available value (330 ohms), while the exact band lookup reports no match on the shelf. Both registered read actions use the same simulated inventory as the page. A new receipt marks previous calculator stock results for rechecking. An empty resistor shelf yields no recommendation. The recorded walkthrough predates this change. No actual inventory or orders are involved.

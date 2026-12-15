@@ -24,7 +24,16 @@ class BenchUi {
     $("bands-five").addEventListener("change", BenchUi.buildBands);
     $("request-form").addEventListener("submit", BenchUi.onRequest);
     $("kit-clear").addEventListener("click", () => page.clearKit());
-    page.onChange(BenchUi.render);
+    // Kit edits do not consume stock. A new simulated receipt does.
+    let lastReceipt = page.latestReceipt;
+    page.onChange(() => {
+      BenchUi.render();
+      if (page.latestReceipt === lastReceipt) return;
+      lastReceipt = page.latestReceipt;
+      for (const id of ["led-out", "bands-out"]) {
+        if ($(id).textContent) $(id).textContent = "Shelf stock changed. Run this check again.";
+      }
+    });
     BenchUi.render();
   }
 
@@ -137,7 +146,7 @@ class BenchUi {
     BenchUi.show("led-out", result, (r) => [
       r.formula,
       `Next E12 value: ${r.standardE12Label}`,
-      r.stockedResistor ? `Use ${r.stockedResistor.name} → ${r.stockedResistor.actualMilliamps} mA. ${r.stockedResistor.powerNote}` : "No stocked resistor is big enough.",
+      r.stockedResistor ? `${r.stockedResistor.powerOk ? "In stock" : "Check power rating"}: ${r.stockedResistor.name} → ${r.stockedResistor.actualMilliamps} mA. ${r.stockedResistor.powerNote}` : "No available resistor meets the calculated resistance.",
     ]);
   }
 
@@ -153,7 +162,7 @@ class BenchUi {
     const result = page.decodeBands(bands);
     BenchUi.show("bands-out", result, (r) => [
       `${r.label} ${r.tolerance}`,
-      r.stockedResistor ? `In the bin: ${r.stockedResistor.name} (${r.stockedResistor.stock} on shelf)` : "Not stocked in the bin.",
+      r.stockedResistor ? `In the bin: ${r.stockedResistor.name} (${r.stockedResistor.stock} on shelf)` : "No matching resistor on the shelf.",
     ]);
   }
 

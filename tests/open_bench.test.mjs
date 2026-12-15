@@ -173,3 +173,31 @@ test("the confirmation dialog shows the real kit, or the site's refusal", () => 
   const empty = AssistantMount.dialogContent({ ...item, arguments: { ...item.arguments, name: "A" } });
   assert.match(empty.refusal, /name/);
 });
+
+test("depleted shelf changes both read tools, without changing the theoretical value", async () => {
+  reset();
+  const loaded = await load();
+  const reg = await registry();
+  const ctx = context(loaded, reg, new ScriptedModel([]), approve);
+  const calc = await tool(loaded, ctx, "calc_led_resistor");
+  const decode = await tool(loaded, ctx, "decode_resistor_bands");
+  const desk = App.page;
+  for (let i = 0; i < 9; i++) {
+    assert.ok(desk.addToKit("res-220", 20).ok);
+    assert.equal(desk.ledResistor(5, "led-red").stockedResistor.stock, 180 - 20 * i);
+    assert.ok(desk.submitRequest({name: "Example", bench: 1, expectedVersion: desk.version}).ok);
+  }
+  const before = desk.getState();
+  const args = {supplyVolts: 5, ledId: "led-red", milliamps: 15};
+  const answer = (await dispatchToolCall(ctx, calc, args, null, [])).result;
+  assert.equal(answer.standardE12Ohms, 220);
+  assert.equal(answer.stockedResistor.id, "res-330");
+  const bands = ["red", "red", "brown", "gold"];
+  const decoded = (await dispatchToolCall(ctx, decode, {bands}, null, [])).result;
+  assert.equal(decoded.ohms, 220);
+  assert.equal(decoded.stockedResistor, null);
+  assert.deepEqual(desk.getState(), before);
+  const empty = new BenchDesk();
+  for (const part of empty.catalog) if (part.category === "Resistor") part.stock = 0;
+  assert.equal(empty.ledResistor(5, "led-red").stockedResistor, null);
+});

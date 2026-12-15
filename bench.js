@@ -205,7 +205,7 @@ export class BenchDesk {
     const exact = (supplyVolts - led.forwardVolts) / (milliamps / 1000);
     const standard = nextE12(exact);
     const stocked = this.catalog
-      .filter((part) => part.category === "Resistor" && part.ohms >= exact - 1e-9)
+      .filter((part) => part.category === "Resistor" && part.stock > 0 && part.ohms >= exact - 1e-9)
       .sort((a, b) => a.ohms - b.ohms)[0] || null;
     const result = {
       ok: true,
@@ -301,7 +301,7 @@ export class BenchDesk {
       return { ok: false, reason: `Band ${digitCount + 2} (${names[digitCount + 1]}) is not a tolerance color.`, field: "bands" };
     }
     const ohms = Number((digits * Math.pow(10, multiplier.exp)).toPrecision(6));
-    const stocked = this.catalog.find((part) => part.category === "Resistor" && part.ohms === ohms) || null;
+    const stocked = this.catalog.find((part) => part.category === "Resistor" && part.stock > 0 && part.ohms === ohms) || null;
     return {
       ok: true,
       bands: names,
