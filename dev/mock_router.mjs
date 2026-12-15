@@ -23,18 +23,37 @@ http.createServer((req, res) => {
     const body = JSON.parse(raw || "{}");
     const msgs = body.messages || [];
     const tools = msgs.filter((m) => m.role === "tool");
+    // A declined tool can return plain text instead of the usual structured result.
+    // Stop this scripted turn. A new user request must read the current kit again.
     const lastUser = [...msgs].reverse().find((m) => m.role === "user")?.content || "";
+    const results = [];
+    for (const tool of tools) {
+      try {
+        const outcome = JSON.parse(tool.content);
+        if (outcome?.status !== "succeeded" || !outcome.result || outcome.result.ok === false) {
+          if (/send/i.test(lastUser)) return reply(res, text("Nothing was sent. Check the kit before asking again."));
+          return reply(res, text("This step did not complete. Check the kit before trying again."));
+        }
+        results.push(outcome.result);
+      } catch {
+        if (String(tool.content).includes("kit changed since it was read")) {
+          return reply(res, text("The kit changed. Nothing was sent. Review the quantities and ask again for a fresh confirmation."));
+        }
+        return reply(res, text("The tool declined the step. Check the current kit and ask again to review it."));
+      }
+    }
     console.log("turn", JSON.stringify(String(lastUser).slice(0, 60)), "toolResults", tools.length);
     if (!lastUser || /^(ping|hi|test)/i.test(String(lastUser))) return reply(res, text("OK"));
     if (/send/i.test(lastUser)) {
       if (tools.length === 0) return reply(res, call("website_get_bench_state", {}));
-      if (tools.length === 1) { const st = JSON.parse(tools[0].content).result; return reply(res, call("website_submit_kit_request", { name: "Mina Park", bench: 7, expectedVersion: st.kitVersion })); }
-      const r = JSON.parse(tools[1].content); return reply(res, text(r.status === "succeeded" && r.result.ok ? `Sent. Your pickup code is **${r.result.code}**. ${r.result.pickup}` : `Nothing was sent (${r.status}).`));
+      if (tools.length === 1) { const st = results[0]; return reply(res, call("website_submit_kit_request", { name: "Mina Park", bench: 7, expectedVersion: st.kitVersion })); }
+      const r = results[1]; return reply(res, text(r.ok && r.code ? `Sent. Your pickup code is **${r.code}**. ${r.pickup}` : `Nothing was sent.`));
     }
     if (tools.length === 0) return reply(res, call("website_calc_led_resistor", { supplyVolts: 5, ledId: "led-red", milliamps: 15 }));
-    if (tools.length === 1) { const r = JSON.parse(tools[0].content).result; return reply(res, call("website_add_to_kit", { id: r.stockedResistor.id, quantity: 2 })); }
+    if (!results[0].stockedResistor) return reply(res, text("No matching resistor is in stock. Check the catalog before adding parts."));
+    if (tools.length === 1) { const r = results[0]; return reply(res, call("website_add_to_kit", { id: r.stockedResistor.id, quantity: 2 })); }
     if (tools.length === 2) return reply(res, call("website_add_to_kit", { id: "led-red", quantity: 2 }));
-    const calc = JSON.parse(tools[0].content).result;
+    const calc = results[0];
     return reply(res, text(`${calc.formula}. The next E12 value is ${calc.standardE12Label}; use the stocked ${calc.stockedResistor.name} (${calc.stockedResistor.actualMilliamps} mA, ${calc.stockedResistor.powerNote}) I added 2 resistors and 2 red LEDs to your kit.`));
   });
 }).listen(port, "127.0.0.1", () => console.log("mock router on", port));
