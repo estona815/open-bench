@@ -108,6 +108,7 @@ export class BenchDesk {
     this.latestReceipt = null;
     this.listeners = new Set();
     this.counter = 0;
+    this.editingQuantity = false;
     this.clock = () => new Date();
   }
 
@@ -339,12 +340,17 @@ export class BenchDesk {
     return { ok: true };
   }
 
+  pendingEdit() {
+    return { ok: false, field: "quantity", reason: "Finish the quantity edit or press Escape to keep the previous count." };
+  }
+
   /**
    * Set how many of one part are in the kit. 0 removes it.
    *
    * :return: The updated state, or a refusal that changes nothing.
    */
   setQuantity(id, quantity) {
+    if (this.editingQuantity) return this.pendingEdit();
     const check = this.checkSetQuantity(id, quantity);
     if (!check.ok) {
       return check;
@@ -373,6 +379,7 @@ export class BenchDesk {
 
   /** Empty the kit. */
   clearKit() {
+    this.editingQuantity = false;
     this.kit.clear();
     this.version += 1;
     this.changed();
@@ -386,6 +393,7 @@ export class BenchDesk {
    * :return: {ok: true, name, bench, note, lines} or a refusal.
    */
   checkRequest(args) {
+    if (this.editingQuantity) return this.pendingEdit();
     const name = String(args.name || "").trim();
     const note = String(args.note || "").trim();
     if (this.kit.size === 0) {

@@ -89,14 +89,51 @@ class BenchUi {
       qty.min = "0";
       qty.value = String(line.quantity);
       qty.setAttribute("aria-label", `Quantity of ${line.name}`);
-      qty.addEventListener("change", () => {
-        const outcome = page.setQuantity(line.id, Number(qty.value));
-        if (!outcome.ok) {
-          $("req-error").textContent = outcome.reason;
+      qty.required = true;
+      const undo = document.createElement("button");
+      undo.type = "button";
+      undo.className = "small";
+      undo.textContent = "Restore " + line.quantity;
+      undo.hidden = true;
+      undo.addEventListener("click", () => {
+        qty.value = String(line.quantity);
+        editing(false);
+        qty.focus();
+      });
+      qty.setAttribute("aria-describedby", "req-error");
+      // Keep the committed kit intact until this row has a valid count.
+      function editing(active, message = "") {
+        page.editingQuantity = active;
+        undo.hidden = !message;
+        for (const other of list.querySelectorAll("input")) {
+          if (other !== qty) other.readOnly = active;
+        }
+        qty.setAttribute("aria-invalid", String(Boolean(message)));
+        $("req-error").textContent = message;
+      }
+      function validate() {
+        const value = qty.valueAsNumber;
+        const result = page.checkSetQuantity(line.id, value);
+        editing(true, result.ok ? "" : result.reason + " Enter 0 to remove or restore the previous count.");
+        return result.ok;
+      }
+      qty.addEventListener("input", validate);
+      qty.addEventListener("keydown", (event) => {
+        if (qty.readOnly) return;
+        if (event.key === "Escape") {
           qty.value = String(line.quantity);
+          editing(false);
+        } else if (event.key === "Enter") {
+          event.preventDefault();
+          qty.blur();
         }
       });
-      item.append(qty, ` × ${line.name}`);
+      qty.addEventListener("blur", () => {
+        if (qty.readOnly || !page.editingQuantity || !validate()) return;
+        editing(false);
+        if (qty.valueAsNumber !== line.quantity) page.setQuantity(line.id, qty.valueAsNumber);
+      });
+      item.append(qty, ` × ${line.name} `, undo);
       list.append(item);
     }
     $("req-error").textContent = "";
