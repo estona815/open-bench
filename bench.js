@@ -394,8 +394,8 @@ export class BenchDesk {
    */
   checkRequest(args) {
     if (this.editingQuantity) return this.pendingEdit();
-    const name = String(args.name || "").trim();
-    const note = String(args.note || "").trim();
+    const name = typeof args.name === "string" ? args.name.trim() : "";
+    const note = typeof args.note === "string" ? args.note.trim() : "";
     if (this.kit.size === 0) {
       return { ok: false, reason: "The kit is empty. Add parts first.", field: "kit" };
     }
@@ -405,6 +405,14 @@ export class BenchDesk {
     const nameSize = Array.from(name).length;
     if (nameSize < 2 || nameSize > 60) {
       return { ok: false, reason: "Enter your name (2 to 60 characters).", field: "name" };
+    }
+    // Use the same pickup label in the manual form and agent review.
+    // Keep combining marks and joiners in names that contain a letter or number.
+    if (!/[\p{L}\p{N}]/u.test(name.replace(/\p{Default_Ignorable_Code_Point}/gu, ""))) {
+      return { ok: false, reason: "Use at least one visible letter or number in the pickup name.", field: "name" };
+    }
+    if (args.note != null && typeof args.note !== "string") {
+      return { ok: false, reason: "Enter the technician note as text.", field: "note" };
     }
     if (!Number.isInteger(args.bench) || args.bench < 1 || args.bench > 24) {
       return { ok: false, reason: "The bench number must be from 1 to 24.", field: "bench" };
