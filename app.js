@@ -21,6 +21,13 @@ class BenchUi {
     $("led-form").addEventListener("submit", BenchUi.onLed);
     $("divider-form").addEventListener("submit", BenchUi.onDivider);
     $("bands-form").addEventListener("submit", BenchUi.onBands);
+    // A result belongs to exactly the inputs the visitor checked.
+    for (const form of [$("led-form"), $("divider-form"), $("bands-form")]) {
+      const output = form.querySelector("output");
+      form.addEventListener("input", () => {
+        if (output.textContent) output.textContent = "Inputs changed. Run this check again.";
+      });
+    }
     $("bands-five").addEventListener("change", BenchUi.buildBands);
     $("request-form").addEventListener("submit", BenchUi.onRequest);
     $("kit-clear").addEventListener("click", () => page.clearKit());
